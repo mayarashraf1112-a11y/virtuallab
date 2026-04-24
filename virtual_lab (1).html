@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المعمل الافتراضي - الجهاز العصبي البشري</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #0a0e1a;
+    --bg-card: #0f1628;
+    --bg-panel: #131c35;
+    --accent-blue: #4fc3f7;
+    --accent-cyan: #00e5ff;
+    --accent-purple: #b39ddb;
+    --accent-green: #69f0ae;
+    --accent-amber: #ffd54f;
+    --accent-red: #ef9a9a;
+    --text-primary: #e8eaf6;
+    --text-secondary: #90a4ae;
+    --text-muted: #546e7a;
+    --neural-blue: #29b6f6;
+    --neural-glow: rgba(79, 195, 247, 0.3);
+    --border: rgba(79, 195, 247, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    direction: rtl;
+  }
+
+  /* Particle background */
+  #particles {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 20% 50%, rgba(41,182,246,0.05) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(179,157,219,0.05) 0%, transparent 50%);
+  }
+
+  /* Header */
+  .header {
+    position: relative; z-index: 10;
+    padding: 20px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,26,0.8);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, #29b6f6, #7c4dff);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text h1 {
+    font-size: 18px; font-weight: 700;
+    background: linear-gradient(to left, var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .logo-text p { font-size: 12px; color: var(--text-muted); font-weight: 300; }
+
+  .nav-tabs {
+    display: flex; gap: 8px;
+  }
+
+  .nav-tab {
+    padding: 8px 20px; border-radius: 20px; cursor: pointer;
+    font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--text-secondary);
+    transition: all 0.3s;
+  }
+
+  .nav-tab.active, .nav-tab:hover {
+    background: rgba(79, 195, 247, 0.1);
+    border-color: var(--accent-blue);
+    color: var(--accent-cyan);
+  }
+
+  /* Main layout */
+  .main {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 1fr 380px;
+    height: calc(100vh - 81px);
+  }
+
+  /* Viewer pane */
+  .viewer {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, rgba(15,22,40,1) 0%, rgba(10,14,26,1) 100%);
+  }
+
+  /* Grid lines bg */
+  .viewer::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(79,195,247,0.03) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(79,195,247,0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+  }
+
+  /* SVG body */
+  #body-svg-container {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  #main-svg {
+    max-height: 85vh; max-width: 60vw;
+    filter: drop-shadow(0 0 30px rgba(79,195,247,0.15));
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    transform-origin: center center;
+  }
+
+  /* Clickable organs */
+  .organ-group {
+    cursor: pointer;
+    transition: filter 0.3s;
+  }
+
+  .organ-group:hover .organ-fill {
+    filter: brightness(1.3);
+  }
+
+  .organ-glow-ring {
+    animation: pulse-ring 2s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  @keyframes pulse-ring {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.08); }
+  }
+
+  .neural-path {
+    stroke-dasharray: 8 4;
+    animation: flow-dash 3s linear infinite;
+  }
+
+  @keyframes flow-dash {
+    to { stroke-dashoffset: -24; }
+  }
+
+  /* Zoom state */
+  .viewer.zoomed #main-svg {
+    transform: scale(2.2) translateX(var(--tx, 0)) translateY(var(--ty, 0));
+  }
+
+  /* Popup */
+  .popup {
+    position: absolute;
+    background: var(--bg-panel);
+    border: 1px solid var(--accent-blue);
+    border-radius: 16px;
+    padding: 20px;
+    width: 260px;
+    box-shadow: 0 0 30px rgba(79,195,247,0.2), 0 0 60px rgba(79,195,247,0.05);
+    z-index: 100;
+    opacity: 0; pointer-events: none;
+    transform: scale(0.9) translateY(10px);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    direction: rtl;
+  }
+
+  .popup.visible {
+    opacity: 1; pointer-events: auto;
+    transform: scale(1) translateY(0);
+  }
+
+  .popup-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .popup-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+
+  .popup-title { font-size: 16px; font-weight: 700; color: var(--accent-cyan); }
+  .popup-subtitle { font-size: 11px; color: var(--text-muted); }
+
+  .popup-section { margin-bottom: 12px; }
+
+  .popup-section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: var(--text-muted); text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .popup-section-text {
+    font-size: 13px; line-height: 1.7; color: var(--text-secondary);
+  }
+
+  .popup-tag {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; margin: 2px;
+    background: rgba(79,195,247,0.1); border: 1px solid rgba(79,195,247,0.3);
+    color: var(--accent-blue);
+  }
+
+  .popup-close {
+    position: absolute; top: 12px; left: 12px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--text-muted);
+    transition: all 0.2s;
+  }
+
+  .popup-close:hover { background: rgba(255,100,100,0.2); color: var(--accent-red); border-color: var(--accent-red); }
+
+  /* Connector line */
+  .popup-connector {
+    position: absolute; width: 2px;
+    background: linear-gradient(to bottom, var(--accent-cyan), transparent);
+    pointer-events: none;
+    z-index: 99;
+    transform-origin: top center;
+    opacity: 0; transition: opacity 0.3s;
+  }
+
+  .popup-connector.visible { opacity: 1; }
+
+  /* Info Panel */
+  .info-panel {
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);  /* RTL: left border becomes right */
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    direction: rtl;
+  }
+
+  .panel-header {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-size: 22px; font-weight: 700; margin-bottom: 6px;
+    background: linear-gradient(to left, var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .panel-subtitle { font-size: 13px; color: var(--text-muted); }
+
+  .organs-list {
+    flex: 1; overflow-y: auto; padding: 16px;
+  }
+
+  .organs-list::-webkit-scrollbar { width: 4px; }
+  .organs-list::-webkit-scrollbar-track { background: transparent; }
+  .organs-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .system-section { margin-bottom: 20px; }
+
+  .system-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--text-muted); padding: 0 4px; margin-bottom: 8px;
+  }
+
+  .organ-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border-radius: 12px; cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.25s;
+    margin-bottom: 6px;
+  }
+
+  .organ-card:hover {
+    background: rgba(79,195,247,0.05);
+    border-color: rgba(79,195,247,0.2);
+  }
+
+  .organ-card.active {
+    background: rgba(79,195,247,0.1);
+    border-color: var(--accent-blue);
+  }
+
+  .organ-card-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+
+  .organ-card-info { flex: 1; }
+
+  .organ-card-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+
+  .organ-card-desc { font-size: 12px; color: var(--text-muted); }
+
+  .organ-card-arrow {
+    font-size: 16px; color: var(--text-muted);
+    transition: all 0.2s; transform: rotate(180deg); /* RTL flip */
+  }
+
+  .organ-card:hover .organ-card-arrow { color: var(--accent-cyan); transform: rotate(180deg) translateX(-4px); }
+
+  /* Detail view */
+  .detail-view {
+    position: absolute; inset: 0;
+    background: var(--bg-card);
+    z-index: 50;
+    padding: 0;
+    transform: translateX(-100%);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+    direction: rtl;
+  }
+
+  .detail-view.visible { transform: translateX(0); }
+
+  .detail-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 1;
+    background: var(--bg-card);
+  }
+
+  .back-btn {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 600;
+    color: var(--text-muted); cursor: pointer; border: none; background: none;
+    padding: 6px 0; margin-bottom: 12px; transition: color 0.2s;
+  }
+
+  .back-btn:hover { color: var(--accent-cyan); }
+
+  .detail-icon-row {
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .detail-big-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+
+  .detail-title { font-size: 24px; font-weight: 700; }
+  .detail-eng { font-size: 13px; color: var(--text-muted); font-family: 'Cairo', sans-serif; }
+
+  .detail-body { padding: 20px 24px; }
+
+  .detail-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .detail-card-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    color: var(--accent-purple); margin-bottom: 10px;
+  }
+
+  .detail-card-text {
+    font-size: 14px; line-height: 1.8; color: var(--text-secondary);
+  }
+
+  .fact-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .fact-item {
+    background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; text-align: center;
+  }
+
+  .fact-value { font-size: 22px; font-weight: 700; color: var(--accent-cyan); }
+  .fact-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .related-organs {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+  }
+
+  .related-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 20px; cursor: pointer;
+    background: rgba(179,157,219,0.1); border: 1px solid rgba(179,157,219,0.3);
+    color: var(--accent-purple); font-size: 13px; font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .related-pill:hover {
+    background: rgba(179,157,219,0.2);
+    border-color: var(--accent-purple);
+    transform: translateY(-1px);
+  }
+
+  /* Bottom bar */
+  .bottom-bar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px; z-index: 20;
+    background: rgba(15,22,40,0.9); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: 50px;
+    padding: 8px 16px;
+  }
+
+  .bottom-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 30px; cursor: pointer;
+    font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 600;
+    border: none; background: transparent; color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+
+  .bottom-btn:hover { color: var(--accent-cyan); background: rgba(79,195,247,0.1); }
+  .bottom-btn.active { color: var(--accent-amber); background: rgba(255,213,79,0.1); }
+
+  /* Loading screen */
+  .loader {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg-dark);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 20px; transition: opacity 0.5s;
+  }
+
+  .loader.hidden { opacity: 0; pointer-events: none; }
+
+  .loader-ring {
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent-cyan);
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loader p { font-size: 16px; color: var(--text-muted); }
+
+  /* Zoom level indicator */
+  .zoom-indicator {
+    position: absolute; top: 20px; left: 20px; z-index: 20;
+    background: rgba(15,22,40,0.9); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .zoom-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); }
+
+  /* Animations for neural paths */
+  @keyframes neural-pulse {
+    0%, 100% { stroke-opacity: 0.4; }
+    50% { stroke-opacity: 1; }
+  }
+
+  .neural-active { animation: neural-pulse 1.5s ease-in-out infinite; }
+
+  /* Hover tooltip */
+  .hover-label {
+    position: absolute; pointer-events: none; z-index: 50;
+    background: rgba(15,22,40,0.95); border: 1px solid var(--accent-blue);
+    border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 600; color: var(--accent-cyan);
+    opacity: 0; transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+
+  .hover-label.show { opacity: 1; }
+
+  /* System switcher */
+  .system-switcher {
+    position: absolute; top: 20px; right: 20px; z-index: 20;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .sys-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 10px; cursor: pointer;
+    font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border); background: rgba(15,22,40,0.9);
+    color: var(--text-secondary); transition: all 0.25s;
+    backdrop-filter: blur(10px);
+  }
+
+  .sys-btn.active {
+    background: rgba(79,195,247,0.1);
+    border-color: var(--accent-blue);
+    color: var(--accent-cyan);
+  }
+
+  .sys-btn:hover { border-color: var(--accent-blue); color: var(--accent-cyan); }
+
+  /* ============================================================
+     MOBILE RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+
+    /* Header mobile */
+    .header {
+      padding: 12px 16px;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .logo-text h1 { font-size: 15px; }
+    .logo-text p { display: none; }
+
+    .nav-tabs {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      padding: 6px 14px;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Main: stack vertically on mobile */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      min-height: calc(100vh - 110px);
+    }
+
+    /* Viewer takes top portion */
+    .viewer {
+      height: 55vw;
+      min-height: 260px;
+      max-height: 380px;
+      flex-shrink: 0;
+    }
+
+    #main-svg {
+      max-height: 95%;
+      max-width: 55%;
+    }
+
+    /* Zoom scale smaller on mobile */
+    .viewer.zoomed #main-svg {
+      transform: scale(1.8) translateX(var(--tx, 0)) translateY(var(--ty, 0));
+    }
+
+    /* Popup: bottom sheet on mobile */
+    .popup {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      top: auto;
+      width: 100%;
+      border-radius: 20px 20px 0 0;
+      padding: 20px 20px 32px;
+      max-height: 60vh;
+      overflow-y: auto;
+      transform: translateY(100%);
+      z-index: 200;
+    }
+
+    .popup.visible {
+      transform: translateY(0);
+    }
+
+    /* Drag handle on popup */
+    .popup::before {
+      content: '';
+      display: block;
+      width: 40px; height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+      margin: 0 auto 16px;
+    }
+
+    .popup-close {
+      top: 16px; left: 16px;
+    }
+
+    /* System switcher: horizontal row on mobile */
+    .system-switcher {
+      flex-direction: row;
+      top: 10px; right: 10px;
+      gap: 6px;
+    }
+
+    .sys-btn {
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    /* Zoom indicator smaller */
+    .zoom-indicator {
+      top: 10px; left: 10px;
+      font-size: 11px;
+      padding: 6px 10px;
+    }
+
+    /* Bottom bar */
+    .bottom-bar {
+      bottom: 10px;
+      padding: 6px 10px;
+      gap: 4px;
+    }
+
+    .bottom-btn {
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    /* Info panel: full width below viewer */
+    .info-panel {
+      flex: 1;
+      border-left: none;
+      border-right: none;
+      border-top: 1px solid var(--border);
+      min-height: 320px;
+      position: relative;
+    }
+
+    .panel-header {
+      padding: 16px 16px 12px;
+    }
+
+    .panel-title { font-size: 18px; }
+    .panel-subtitle { font-size: 12px; }
+
+    .organs-list { padding: 12px; }
+
+    .organ-card { padding: 10px 12px; }
+    .organ-card-name { font-size: 13px; }
+    .organ-card-icon { width: 36px; height: 36px; font-size: 18px; }
+
+    /* Detail view */
+    .detail-view {
+      transform: translateY(100%);
+    }
+    .detail-view.visible {
+      transform: translateY(0);
+    }
+
+    .detail-header { padding: 16px; }
+    .detail-title { font-size: 20px; }
+    .detail-body { padding: 14px 16px; }
+
+    .fact-value { font-size: 18px; }
+
+    /* Touch-friendly tap targets */
+    .organ-group { touch-action: manipulation; }
+  }
+
+  @media (max-width: 400px) {
+    .nav-tab { padding: 5px 10px; font-size: 11px; }
+    .bottom-btn { font-size: 10px; padding: 5px 8px; }
+    #main-svg { max-width: 48%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div style="font-size:40px">🧠</div>
+  <div class="loader-ring"></div>
+  <p>تحميل المعمل الافتراضي...</p>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">🧬</div>
+    <div class="logo-text">
+      <h1>المعمل الافتراضي</h1>
+      <p>استكشف جسم الإنسان بشكل تفاعلي</p>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchSystem('nervous')">الجهاز العصبي</button>
+    <button class="nav-tab" onclick="switchSystem('endocrine')">الجهاز الصماء</button>
+    <button class="nav-tab" onclick="switchSystem('overview')">نظرة عامة</button>
+  </div>
+</header>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- SVG Viewer -->
+  <div class="viewer" id="viewer">
+
+    <!-- Hover label -->
+    <div class="hover-label" id="hover-label"></div>
+
+    <!-- System switcher -->
+    <div class="system-switcher">
+      <button class="sys-btn active" onclick="switchSystem('nervous')" id="sys-btn-nervous">🧠 عصبي</button>
+      <button class="sys-btn" onclick="switchSystem('endocrine')" id="sys-btn-endocrine">⚗️ صماء</button>
+      <button class="sys-btn" onclick="resetView()" id="sys-btn-reset">🔄 إعادة تعيين</button>
+    </div>
+
+    <!-- Zoom indicator -->
+    <div class="zoom-indicator" id="zoom-indicator">
+      <div class="zoom-dot"></div>
+      <span id="zoom-text">عرض كامل</span>
+    </div>
+
+    <!-- SVG Container -->
+    <div id="body-svg-container">
+      <svg id="main-svg" viewBox="0 0 400 750" xmlns="http://www.w3.org/2000/svg">
+
+        <!-- Defs -->
+        <defs>
+          <radialGradient id="bodyGrad" cx="50%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#1e2d4a"/>
+            <stop offset="100%" stop-color="#0d1420"/>
+          </radialGradient>
+          <radialGradient id="brainGrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#4a3080"/>
+            <stop offset="100%" stop-color="#2a1850"/>
+          </radialGradient>
+          <radialGradient id="spinalGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#1a4080"/>
+            <stop offset="100%" stop-color="#0d2050"/>
+          </radialGradient>
+          <filter id="glow-blue">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+          </filter>
+          <filter id="glow-purple">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+          </filter>
+          <linearGradient id="neuralGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#29b6f6" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#7c4dff" stop-opacity="0.3"/>
+          </linearGradient>
+          <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1e3055"/>
+            <stop offset="100%" stop-color="#0f1e35"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Body silhouette -->
+        <!-- Legs -->
+        <path d="M145,620 L130,745 L155,745 L165,665 L175,745 L200,745 L190,620 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+        <path d="M215,620 L210,665 L220,745 L245,745 L255,745 L240,620 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+
+        <!-- Torso -->
+        <path d="M120,250 L100,390 L110,560 L145,620 L200,625 L255,620 L290,560 L300,390 L280,250 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.2)" stroke-width="1"/>
+
+        <!-- Arms -->
+        <path d="M120,250 L75,260 L55,380 L68,390 L95,295 L125,280 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+        <!-- Hands left -->
+        <path d="M55,380 L42,420 L48,430 L58,415 L65,430 L72,425 L68,390 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+
+        <path d="M280,250 L305,260 L325,380 L312,390 L285,295 L275,280 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+        <!-- Hands right -->
+        <path d="M325,380 L338,420 L332,430 L322,415 L315,430 L308,425 L312,390 Z"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.15)" stroke-width="1"/>
+
+        <!-- Neck -->
+        <rect x="175" y="165" width="50" height="50" rx="10"
+              fill="url(#skinGrad)" stroke="rgba(79,195,247,0.2)" stroke-width="1"/>
+
+        <!-- Head -->
+        <ellipse cx="200" cy="120" rx="75" ry="90"
+                 fill="url(#skinGrad)" stroke="rgba(79,195,247,0.25)" stroke-width="1"/>
+
+        <!-- Face features -->
+        <ellipse cx="175" cy="105" rx="8" ry="9" fill="rgba(30,50,80,0.8)" stroke="rgba(79,195,247,0.3)" stroke-width="0.5"/>
+        <ellipse cx="225" cy="105" rx="8" ry="9" fill="rgba(30,50,80,0.8)" stroke="rgba(79,195,247,0.3)" stroke-width="0.5"/>
+        <ellipse cx="175" cy="104" rx="4" ry="5" fill="rgba(100,180,255,0.6)"/>
+        <ellipse cx="225" cy="104" rx="4" ry="5" fill="rgba(100,180,255,0.6)"/>
+        <path d="M185,130 Q200,140 215,130" stroke="rgba(79,195,247,0.4)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <path d="M165,95 Q175,90 185,93" stroke="rgba(79,195,247,0.4)" stroke-width="1" fill="none"/>
+        <path d="M215,93 Q225,90 235,95" stroke="rgba(79,195,247,0.4)" stroke-width="1" fill="none"/>
+
+        <!-- ===== NERVOUS SYSTEM GROUP ===== -->
+        <g id="nervous-system">
+
+          <!-- BRAIN - Clickable -->
+          <g class="organ-group" id="organ-brain"
+             onclick="selectOrgan('brain')"
+             onmouseenter="showHover(event, 'الدماغ')"
+             onmouseleave="hideHover()">
+            <!-- Brain glow -->
+            <ellipse class="organ-glow-ring" cx="200" cy="110" rx="62" ry="72"
+                     fill="none" stroke="rgba(124,77,255,0.4)" stroke-width="3"/>
+            <!-- Brain shape -->
+            <ellipse class="organ-fill" cx="200" cy="108" rx="52" ry="60"
+                     fill="url(#brainGrad)" stroke="#7c4dff" stroke-width="1.5"/>
+            <!-- Brain surface details -->
+            <path d="M160,100 Q170,85 185,90 Q195,80 200,88 Q205,78 215,82 Q230,78 240,92"
+                  fill="none" stroke="rgba(150,100,255,0.6)" stroke-width="1.5"/>
+            <path d="M162,115 Q175,105 188,110 Q200,102 210,108 Q220,100 235,108"
+                  fill="none" stroke="rgba(150,100,255,0.5)" stroke-width="1"/>
+            <path d="M163,128 Q178,120 192,124 Q202,116 212,122 Q225,115 238,124"
+                  fill="none" stroke="rgba(150,100,255,0.4)" stroke-width="1"/>
+            <!-- Central divider -->
+            <line x1="200" y1="58" x2="200" y2="162" stroke="rgba(100,60,200,0.6)" stroke-width="1"/>
+            <!-- Brain stem indicator -->
+            <path d="M188,165 Q195,175 200,185 Q205,175 212,165"
+                  fill="none" stroke="rgba(79,195,247,0.6)" stroke-width="2"/>
+
+            <!-- Cerebellum -->
+            <ellipse cx="200" cy="158" rx="28" ry="15"
+                     fill="rgba(60,30,120,0.8)" stroke="rgba(100,70,200,0.5)" stroke-width="1"/>
+            <path d="M178,158 Q185,153 192,158 Q196,152 200,157 Q204,151 208,157 Q215,152 222,158"
+                  fill="none" stroke="rgba(120,80,220,0.5)" stroke-width="1"/>
+
+            <!-- Label -->
+            <text x="200" y="100" text-anchor="middle" fill="rgba(200,180,255,0.9)"
+                  font-family="Cairo, sans-serif" font-size="10" font-weight="700">الدماغ</text>
+          </g>
+
+          <!-- SPINAL CORD - Clickable -->
+          <g class="organ-group" id="organ-spinal"
+             onclick="selectOrgan('spinal')"
+             onmouseenter="showHover(event, 'الحبل الشوكي')"
+             onmouseleave="hideHover()">
+            <!-- Glow -->
+            <rect class="organ-glow-ring" x="190" y="182" width="22" height="280" rx="11"
+                  fill="none" stroke="rgba(79,195,247,0.3)" stroke-width="3"/>
+            <!-- Cord -->
+            <rect class="organ-fill" x="193" y="185" width="16" height="275" rx="8"
+                  fill="url(#spinalGrad)" stroke="#29b6f6" stroke-width="1.2"/>
+            <!-- Segments -->
+            <line x1="193" y1="210" x2="209" y2="210" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="235" x2="209" y2="235" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="260" x2="209" y2="260" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="285" x2="209" y2="285" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="310" x2="209" y2="310" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="340" x2="209" y2="340" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="370" x2="209" y2="370" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="400" x2="209" y2="400" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+            <line x1="193" y1="430" x2="209" y2="430" stroke="rgba(79,195,247,0.3)" stroke-width="1"/>
+
+            <!-- Label -->
+            <text x="178" y="330" text-anchor="middle" fill="rgba(100,200,255,0.8)"
+                  font-family="Cairo, sans-serif" font-size="9" font-weight="700"
+                  writing-mode="tb" transform="rotate(-90, 178, 330)">الحبل الشوكي</text>
+          </g>
+
+          <!-- PERIPHERAL NERVES - Clickable -->
+          <g class="organ-group" id="organ-peripheral"
+             onclick="selectOrgan('peripheral')"
+             onmouseenter="showHover(event, 'الأعصاب الطرفية')"
+             onmouseleave="hideHover()">
+            <!-- Left nerves -->
+            <path class="neural-path" d="M193,220 Q160,230 140,250 Q115,270 105,300"
+                  fill="none" stroke="rgba(79,195,247,0.6)" stroke-width="2"/>
+            <path class="neural-path" d="M193,270 Q155,280 135,310 Q115,340 108,370"
+                  fill="none" stroke="rgba(79,195,247,0.5)" stroke-width="1.5"/>
+            <path class="neural-path" d="M193,330 Q160,335 140,360 Q125,385 120,420 Q130,500 148,560"
+                  fill="none" stroke="rgba(79,195,247,0.4)" stroke-width="1.5"/>
+
+            <!-- Right nerves -->
+            <path class="neural-path" d="M207,220 Q240,230 260,250 Q285,270 295,300"
+                  fill="none" stroke="rgba(79,195,247,0.6)" stroke-width="2"/>
+            <path class="neural-path" d="M207,270 Q245,280 265,310 Q285,340 292,370"
+                  fill="none" stroke="rgba(79,195,247,0.5)" stroke-width="1.5"/>
+            <path class="neural-path" d="M207,330 Q240,335 260,360 Q275,385 280,420 Q270,500 252,560"
+                  fill="none" stroke="rgba(79,195,247,0.4)" stroke-width="1.5"/>
+
+            <!-- Nerve to head/face -->
+            <path class="neural-path" d="M190,60 Q170,50 158,70 Q148,85 155,95"
+                  fill="none" stroke="rgba(179,157,219,0.6)" stroke-width="1.5"/>
+            <path class="neural-path" d="M210,60 Q230,50 242,70 Q252,85 245,95"
+                  fill="none" stroke="rgba(179,157,219,0.6)" stroke-width="1.5"/>
+
+            <!-- Click zones (invisible but clickable) -->
+            <rect x="90" y="220" width="80" height="200" fill="transparent"/>
+            <rect x="230" y="220" width="80" height="200" fill="transparent"/>
+          </g>
+
+          <!-- CEREBELLUM separate -->
+          <!-- Already included in brain group -->
+
+          <!-- HYPOTHALAMUS indicator (small area in brain) -->
+          <g class="organ-group" id="organ-hypothalamus"
+             onclick="selectOrgan('hypothalamus')"
+             onmouseenter="showHover(event, 'منطقة ما تحت المهاد')"
+             onmouseleave="hideHover()">
+            <ellipse class="organ-glow-ring" cx="200" cy="148" rx="18" ry="10"
+                     fill="none" stroke="rgba(255,200,79,0.5)" stroke-width="2"/>
+            <ellipse class="organ-fill" cx="200" cy="148" rx="14" ry="8"
+                     fill="rgba(120,80,0,0.7)" stroke="rgba(255,200,79,0.7)" stroke-width="1"/>
+            <text x="200" y="151" text-anchor="middle" fill="rgba(255,220,100,0.9)"
+                  font-family="Cairo, sans-serif" font-size="5" font-weight="700">تحت المهاد</text>
+          </g>
+
+        </g>
+
+        <!-- ===== ENDOCRINE SYSTEM GROUP (hidden by default) ===== -->
+        <g id="endocrine-system" style="display:none">
+
+          <!-- Pituitary gland -->
+          <g class="organ-group" id="organ-pituitary"
+             onclick="selectOrgan('pituitary')"
+             onmouseenter="showHover(event, 'الغدة النخامية')"
+             onmouseleave="hideHover()">
+            <circle class="organ-glow-ring" cx="200" cy="135" r="16"
+                    fill="none" stroke="rgba(255,100,150,0.4)" stroke-width="3"/>
+            <circle class="organ-fill" cx="200" cy="135" r="12"
+                    fill="rgba(120,20,60,0.8)" stroke="rgba(255,100,150,0.7)" stroke-width="1.5"/>
+            <text x="200" y="139" text-anchor="middle" fill="rgba(255,180,200,0.9)"
+                  font-family="Cairo, sans-serif" font-size="6" font-weight="700">النخامية</text>
+          </g>
+
+          <!-- Thyroid -->
+          <g class="organ-group" id="organ-thyroid"
+             onclick="selectOrgan('thyroid')"
+             onmouseenter="showHover(event, 'الغدة الدرقية')"
+             onmouseleave="hideHover()">
+            <ellipse class="organ-glow-ring" cx="200" cy="203" rx="28" ry="16"
+                     fill="none" stroke="rgba(100,255,180,0.4)" stroke-width="3"/>
+            <ellipse class="organ-fill" cx="200" cy="203" rx="24" ry="12"
+                     fill="rgba(10,80,50,0.8)" stroke="rgba(100,255,180,0.6)" stroke-width="1.2"/>
+            <text x="200" y="207" text-anchor="middle" fill="rgba(150,255,200,0.9)"
+                  font-family="Cairo, sans-serif" font-size="7" font-weight="700">الدرقية</text>
+          </g>
+
+          <!-- Adrenal glands -->
+          <g class="organ-group" id="organ-adrenal"
+             onclick="selectOrgan('adrenal')"
+             onmouseenter="showHover(event, 'الغدة الكظرية')"
+             onmouseleave="hideHover()">
+            <ellipse class="organ-glow-ring" cx="165" cy="370" rx="20" ry="14"
+                     fill="none" stroke="rgba(255,150,100,0.4)" stroke-width="3"/>
+            <ellipse class="organ-fill" cx="165" cy="370" rx="16" ry="10"
+                     fill="rgba(100,40,0,0.8)" stroke="rgba(255,150,100,0.6)" stroke-width="1"/>
+            <text x="165" y="374" text-anchor="middle" fill="rgba(255,200,150,0.9)"
+                  font-family="Cairo, sans-serif" font-size="6.5" font-weight="700">كظرية</text>
+
+            <ellipse class="organ-glow-ring" cx="235" cy="370" rx="20" ry="14"
+                     fill="none" stroke="rgba(255,150,100,0.4)" stroke-width="3"/>
+            <ellipse class="organ-fill" cx="235" cy="370" rx="16" ry="10"
+                     fill="rgba(100,40,0,0.8)" stroke="rgba(255,150,100,0.6)" stroke-width="1"/>
+            <text x="235" y="374" text-anchor="middle" fill="rgba(255,200,150,0.9)"
+                  font-family="Cairo, sans-serif" font-size="6.5" font-weight="700">كظرية</text>
+          </g>
+
+          <!-- Pancreas (endocrine) -->
+          <g class="organ-group" id="organ-pancreas"
+             onclick="selectOrgan('pancreas')"
+             onmouseenter="showHover(event, 'البنكرياس')"
+             onmouseleave="hideHover()">
+            <ellipse class="organ-glow-ring" cx="200" cy="415" rx="38" ry="14"
+                     fill="none" stroke="rgba(255,220,100,0.4)" stroke-width="3"/>
+            <ellipse class="organ-fill" cx="200" cy="415" rx="34" ry="10"
+                     fill="rgba(90,70,0,0.8)" stroke="rgba(255,220,100,0.5)" stroke-width="1"/>
+            <text x="200" y="419" text-anchor="middle" fill="rgba(255,230,150,0.9)"
+                  font-family="Cairo, sans-serif" font-size="7" font-weight="700">البنكرياس</text>
+          </g>
+
+          <!-- Hormone flow paths -->
+          <path class="neural-path" d="M200,147 L200,203" fill="none" stroke="rgba(255,100,150,0.4)" stroke-width="1.5"/>
+          <path class="neural-path" d="M200,215 L165,370" fill="none" stroke="rgba(100,255,180,0.3)" stroke-width="1"/>
+          <path class="neural-path" d="M200,215 L235,370" fill="none" stroke="rgba(100,255,180,0.3)" stroke-width="1"/>
+          <path class="neural-path" d="M200,215 L200,405" fill="none" stroke="rgba(255,220,100,0.3)" stroke-width="1"/>
+        </g>
+
+      </svg>
+    </div>
+
+    <!-- Popup -->
+    <div class="popup" id="info-popup">
+      <button class="popup-close" onclick="closePopup()">✕</button>
+      <div class="popup-header">
+        <div class="popup-icon" id="popup-icon-el">🧠</div>
+        <div>
+          <div class="popup-title" id="popup-title">الدماغ</div>
+          <div class="popup-subtitle" id="popup-subtitle">Brain</div>
+        </div>
+      </div>
+      <div class="popup-section">
+        <div class="popup-section-label">الوظيفة</div>
+        <div class="popup-section-text" id="popup-function"></div>
+      </div>
+      <div class="popup-section">
+        <div class="popup-section-label">كيف يعمل</div>
+        <div class="popup-section-text" id="popup-how"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" id="popup-tags"></div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="bottom-bar">
+      <button class="bottom-btn" id="btn-zoom-out" onclick="resetView()">
+        🔍 عرض كامل
+      </button>
+      <button class="bottom-btn" onclick="showDetail()">
+        📋 تفاصيل أكثر
+      </button>
+      <button class="bottom-btn" id="btn-animate" onclick="toggleAnimations()">
+        ⚡ الإشارات
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Info Panel -->
+  <div class="info-panel">
+    <div class="panel-header">
+      <div class="panel-title" id="panel-title">الجهاز العصبي</div>
+      <div class="panel-subtitle" id="panel-subtitle">اضغط على أي عضو لاستعراض معلوماته</div>
+    </div>
+
+    <div class="organs-list" id="organs-list">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Detail View (slides in) -->
+    <div class="detail-view" id="detail-view">
+      <div class="detail-header">
+        <button class="back-btn" onclick="closeDetail()">
+          → العودة للقائمة
+        </button>
+        <div class="detail-icon-row">
+          <div class="detail-big-icon" id="detail-icon">🧠</div>
+          <div>
+            <div class="detail-title" id="detail-title">الدماغ</div>
+            <div class="detail-eng" id="detail-eng">Brain</div>
+          </div>
+        </div>
+      </div>
+      <div class="detail-body" id="detail-body"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const organData = {
+  brain: {
+    icon: '🧠',
+    name: 'الدماغ',
+    eng: 'Brain',
+    color: '#7c4dff',
+    bg: 'rgba(124,77,255,0.15)',
+    system: 'nervous',
+    desc: 'مركز التحكم الرئيسي للجسم',
+    function: 'يتحكم الدماغ في جميع وظائف الجسم من التفكير والذاكرة والمشاعر إلى التنفس وضربات القلب وحركات العضلات.',
+    how: 'يرسل الدماغ إشارات كهربائية عبر المليارات من الخلايا العصبية (النيورونات) كل ثانية. عند رؤية شيء مثيراً، تنتقل الإشارة من العينين → القشرة البصرية → منطقة المشاعر خلال أجزاء من الثانية.',
+    facts: [
+      { value: '86 مليار', label: 'خلية عصبية' },
+      { value: '1.5 كغ', label: 'الوزن التقريبي' },
+      { value: '20%', label: 'استهلاك الطاقة' },
+      { value: '120 م/ث', label: 'سرعة الإشارة' }
+    ],
+    tags: ['قشرة مخية', 'جهاز ليمبي', 'جذع الدماغ', 'المخيخ'],
+    related: ['spinal', 'hypothalamus'],
+    pos: { tx: '0px', ty: '30%' },
+    popup: { top: '15%', right: '2%' }
+  },
+  spinal: {
+    icon: '🦴',
+    name: 'الحبل الشوكي',
+    eng: 'Spinal Cord',
+    color: '#29b6f6',
+    bg: 'rgba(41,182,246,0.15)',
+    system: 'nervous',
+    desc: 'الطريق السريع للإشارات العصبية',
+    function: 'ينقل الحبل الشوكي الرسائل بين الدماغ وبقية الجسم، ويتحكم في ردود الفعل التلقائية السريعة.',
+    how: 'عند لمس شيء ساخن، تنتقل الإشارة عبر الأعصاب الحسية → الحبل الشوكي → ثم مباشرة إلى عضلات اليد للسحب (قبل أن يعي الدماغ الألم) في أقل من 0.1 ثانية!',
+    facts: [
+      { value: '45 سم', label: 'الطول' },
+      { value: '31 زوج', label: 'من الأعصاب' },
+      { value: '0.1 ث', label: 'رد فعل انعكاسي' },
+      { value: '10 مم', label: 'القطر' }
+    ],
+    tags: ['الأعصاب الشوكية', 'ردود الفعل', 'الحزم العصبية'],
+    related: ['brain', 'peripheral'],
+    pos: { tx: '0px', ty: '-10%' },
+    popup: { top: '40%', right: '2%' }
+  },
+  peripheral: {
+    icon: '⚡',
+    name: 'الأعصاب الطرفية',
+    eng: 'Peripheral Nerves',
+    color: '#4fc3f7',
+    bg: 'rgba(79,195,247,0.12)',
+    system: 'nervous',
+    desc: 'شبكة الاتصالات في الجسم',
+    function: 'تربط الأعصاب الطرفية الدماغ والحبل الشوكي بالجلد والعضلات والأعضاء، وتنقل الإحساس والأوامر الحركية.',
+    how: 'عند المشي، تُرسل الأعصاب الحركية أوامر للعضلات بالانقباض، بينما تُرسل الأعصاب الحسية معلومات عن موضع القدم والتوازن للدماغ في وقت واحد.',
+    facts: [
+      { value: '100 تريليون', label: 'تشابك عصبي' },
+      { value: '37 كم', label: 'طول الأعصاب' },
+      { value: '43 زوج', label: 'عصب طرفي' },
+      { value: '2 نوع', label: 'حركي وحسي' }
+    ],
+    tags: ['حركي', 'حسي', 'لاإرادي', 'إرادي'],
+    related: ['brain', 'spinal'],
+    pos: { tx: '0px', ty: '-5%' },
+    popup: { top: '50%', right: '2%' }
+  },
+  hypothalamus: {
+    icon: '🌡️',
+    name: 'منطقة ما تحت المهاد',
+    eng: 'Hypothalamus',
+    color: '#ffd54f',
+    bg: 'rgba(255,213,79,0.12)',
+    system: 'nervous',
+    desc: 'جسر الربط بين الجهازين العصبي والصماء',
+    function: 'يتحكم في درجة حرارة الجسم، الجوع، العطش، النوم، والعواطف. يربط الجهاز العصبي بالجهاز الهرموني.',
+    how: 'عند ارتفاع درجة الحرارة، يستشعر تحت المهاد التغيير فيأمر بالتعرق لتبريد الجسم. وعند انخفاضها يأمر بالارتجاف لتوليد الحرارة.',
+    facts: [
+      { value: '4 غرام', label: 'الوزن' },
+      { value: '37°م', label: 'يحافظ على' },
+      { value: '24 ساعة', label: 'ينظم الساعة البيولوجية' },
+      { value: '9 هرمونات', label: 'يُفرز ويتحكم' }
+    ],
+    tags: ['الهيبوثلاموس', 'الهرمونات', 'التوازن', 'النوم'],
+    related: ['brain', 'pituitary'],
+    pos: { tx: '0px', ty: '25%' },
+    popup: { top: '20%', right: '2%' }
+  },
+  pituitary: {
+    icon: '💊',
+    name: 'الغدة النخامية',
+    eng: 'Pituitary Gland',
+    color: '#f06292',
+    bg: 'rgba(240,98,146,0.12)',
+    system: 'endocrine',
+    desc: 'الغدة الرئيسية للجسم',
+    function: 'تُسمى "سيدة الغدد" لأنها تتحكم في معظم الغدد الأخرى. تُفرز هرمونات النمو والتكاثر والتوتر.',
+    how: 'تستقبل النخامية الأوامر من تحت المهاد، فتُطلق هرمونات تُحفّز الغدة الدرقية، الكظرية، والناسلة على إنتاج هرموناتها الخاصة.',
+    facts: [
+      { value: '0.5 غرام', label: 'الوزن' },
+      { value: '9 هرمونات', label: 'تُفرزها' },
+      { value: 'حمصة', label: 'بحجم' },
+      { value: 'فص 2', label: 'أمامي وخلفي' }
+    ],
+    tags: ['هرمون النمو', 'الكورتيزول', 'ADH', 'TSH'],
+    related: ['hypothalamus', 'thyroid', 'adrenal'],
+    pos: { tx: '0px', ty: '25%' },
+    popup: { top: '20%', right: '2%' }
+  },
+  thyroid: {
+    icon: '🦋',
+    name: 'الغدة الدرقية',
+    eng: 'Thyroid Gland',
+    color: '#69f0ae',
+    bg: 'rgba(105,240,174,0.12)',
+    system: 'endocrine',
+    desc: 'منظم الطاقة والأيض',
+    function: 'تتحكم الغدة الدرقية في معدل الأيض (كيف يحرق الجسم الطاقة)، ونمو الخلايا، وتطور الجهاز العصبي.',
+    how: 'تُفرز هرموني T3 وT4 اللذين تحمّلهما الدم لكل خلية في الجسم. عند الشعور بالبرد، تزيد من إنتاجهما لتسريع الأيض وتوليد الحرارة.',
+    facts: [
+      { value: '25 غرام', label: 'الوزن' },
+      { value: 'فراشة', label: 'شكلها' },
+      { value: 'T3/T4', label: 'هرموناتها' },
+      { value: '2 فص', label: 'مكوناتها' }
+    ],
+    tags: ['أيض', 'طاقة', 'T3', 'T4', 'كالسيتونين'],
+    related: ['pituitary', 'hypothalamus'],
+    pos: { tx: '0px', ty: '10%' },
+    popup: { top: '30%', right: '2%' }
+  },
+  adrenal: {
+    icon: '⚡',
+    name: 'الغدة الكظرية',
+    eng: 'Adrenal Gland',
+    color: '#ffab76',
+    bg: 'rgba(255,171,118,0.12)',
+    system: 'endocrine',
+    desc: 'غدة الطوارئ والتوتر',
+    function: 'تُفرز الأدرينالين والكورتيزول استجابةً للخطر والتوتر. تتحكم في ضغط الدم، والسكر، والاستجابة المناعية.',
+    how: 'عند مواجهة خطر مفاجئ، تُطلق الكظرية الأدرينالين خلال ثوانٍ: يرتفع ضغط الدم، يتسع بؤبؤ العين، تتوقف الهضم، وتنقبض العضلات — جسمك يستعد للقتال أو الهروب!',
+    facts: [
+      { value: '4-5 غرام', label: 'وزن كل غدة' },
+      { value: 'ثوانٍ', label: 'زمن الاستجابة' },
+      { value: '50+', label: 'هرمون مختلف' },
+      { value: 'فوق الكلى', label: 'موقعها' }
+    ],
+    tags: ['أدرينالين', 'كورتيزول', 'ألدوستيرون', 'DHEA'],
+    related: ['pituitary', 'hypothalamus'],
+    pos: { tx: '0px', ty: '-15%' },
+    popup: { top: '55%', right: '2%' }
+  },
+  pancreas: {
+    icon: '🍯',
+    name: 'البنكرياس',
+    eng: 'Pancreas',
+    color: '#ffd54f',
+    bg: 'rgba(255,213,79,0.12)',
+    system: 'endocrine',
+    desc: 'منظم مستوى السكر في الدم',
+    function: 'يُفرز البنكرياس الأنسولين والجلوكاجون لتنظيم مستوى السكر (الجلوكوز) في الدم. يؤدي خللُه إلى مرض السكري.',
+    how: 'بعد الأكل، يرتفع السكر في الدم فيُفرز البنكرياس الأنسولين ليُساعد الخلايا على امتصاص السكر. وعند انخفاض السكر يُفرز الجلوكاجون لتحرير الطاقة المخزّنة.',
+    facts: [
+      { value: '80 غرام', label: 'الوزن' },
+      { value: 'جُزر لانغرهانس', label: 'خلايا الهرمون' },
+      { value: 'دقائق', label: 'سرعة الاستجابة' },
+      { value: '2 هرمون', label: 'رئيسيان' }
+    ],
+    tags: ['أنسولين', 'جلوكاجون', 'السكري', 'الجلوكوز'],
+    related: ['pituitary', 'adrenal'],
+    pos: { tx: '0px', ty: '-20%' },
+    popup: { top: '60%', right: '2%' }
+  }
+};
+
+const systemConfig = {
+  nervous: {
+    organs: ['brain', 'spinal', 'peripheral', 'hypothalamus'],
+    title: 'الجهاز العصبي',
+    subtitle: 'شبكة الاتصالات الرئيسية للجسم'
+  },
+  endocrine: {
+    organs: ['pituitary', 'thyroid', 'adrenal', 'pancreas'],
+    title: 'الجهاز الصماء (الهرموني)',
+    subtitle: 'منظومة الهرمونات والغدد'
+  },
+  overview: {
+    organs: ['brain', 'spinal', 'peripheral', 'hypothalamus', 'pituitary', 'thyroid', 'adrenal', 'pancreas'],
+    title: 'نظرة شاملة',
+    subtitle: 'جميع الأجهزة والأعضاء'
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let currentSystem = 'nervous';
+let currentOrgan = null;
+let isZoomed = false;
+let animationsOn = true;
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 1200);
+  renderOrgansList('nervous');
+});
+
+// ============================================================
+// RENDER ORGANS LIST
+// ============================================================
+function renderOrgansList(system) {
+  const list = document.getElementById('organs-list');
+  const config = systemConfig[system];
+  const organs = config.organs;
+
+  list.innerHTML = `<div class="system-section">
+    <div class="system-label">${config.title.toUpperCase()}</div>
+    ${organs.map(id => {
+      const o = organData[id];
+      if (!o) return '';
+      return `<div class="organ-card" id="card-${id}" onclick="selectOrgan('${id}')">
+        <div class="organ-card-icon" style="background:${o.bg}">${o.icon}</div>
+        <div class="organ-card-info">
+          <div class="organ-card-name">${o.name}</div>
+          <div class="organ-card-desc">${o.desc}</div>
+        </div>
+        <div class="organ-card-arrow">←</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ============================================================
+// SELECT ORGAN
+// ============================================================
+function selectOrgan(id) {
+  if (!organData[id]) return;
+  currentOrgan = id;
+  const o = organData[id];
+
+  // Update cards
+  document.querySelectorAll('.organ-card').forEach(c => c.classList.remove('active'));
+  const card = document.getElementById('card-' + id);
+  if (card) card.classList.add('active');
+
+  // Update popup
+  document.getElementById('popup-icon-el').textContent = o.icon;
+  document.getElementById('popup-icon-el').style.background = o.bg;
+  document.getElementById('popup-title').textContent = o.name;
+  document.getElementById('popup-title').style.color = o.color;
+  document.getElementById('popup-subtitle').textContent = o.eng;
+  document.getElementById('popup-function').textContent = o.function;
+  document.getElementById('popup-how').textContent = o.how;
+  document.getElementById('popup-tags').innerHTML = o.tags.map(t =>
+    `<span class="popup-tag" style="border-color:${o.color}40;color:${o.color}">${t}</span>`
+  ).join('');
+
+  // Position popup
+  const popup = document.getElementById('info-popup');
+  popup.style.top = o.popup.top;
+  popup.style.right = o.popup.right;
+  popup.classList.add('visible');
+
+  // Zoom
+  zoomToOrgan(id);
+
+  // Highlight SVG organ
+  highlightOrgan(id);
+}
+
+// ============================================================
+// ZOOM
+// ============================================================
+function zoomToOrgan(id) {
+  const o = organData[id];
+  const viewer = document.getElementById('viewer');
+  const svg = document.getElementById('main-svg');
+
+  viewer.classList.add('zoomed');
+  svg.style.setProperty('--tx', o.pos.tx);
+  svg.style.setProperty('--ty', o.pos.ty);
+  isZoomed = true;
+
+  document.getElementById('zoom-text').textContent = o.name;
+  document.getElementById('zoom-indicator').style.borderColor = o.color;
+}
+
+function resetView() {
+  const viewer = document.getElementById('viewer');
+  const svg = document.getElementById('main-svg');
+  viewer.classList.remove('zoomed');
+  svg.style.setProperty('--tx', '0px');
+  svg.style.setProperty('--ty', '0px');
+  isZoomed = false;
+  closePopup();
+
+  document.querySelectorAll('.organ-group').forEach(g => {
+    g.style.filter = '';
+  });
+  document.querySelectorAll('.organ-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('zoom-text').textContent = 'عرض كامل';
+  document.getElementById('zoom-indicator').style.borderColor = '';
+  currentOrgan = null;
+}
+
+function closePopup() {
+  document.getElementById('info-popup').classList.remove('visible');
+}
+
+// ============================================================
+// HIGHLIGHT ORGAN
+// ============================================================
+function highlightOrgan(id) {
+  document.querySelectorAll('.organ-group').forEach(g => {
+    g.style.filter = 'brightness(0.4)';
+  });
+  const el = document.getElementById('organ-' + id);
+  if (el) {
+    el.style.filter = 'brightness(1.3) drop-shadow(0 0 12px ' + organData[id].color + ')';
+  }
+}
+
+// ============================================================
+// HOVER
+// ============================================================
+function showHover(e, name) {
+  const label = document.getElementById('hover-label');
+  label.textContent = name;
+  label.classList.add('show');
+
+  const viewer = document.getElementById('viewer');
+  const rect = viewer.getBoundingClientRect();
+  label.style.left = (e.clientX - rect.left + 15) + 'px';
+  label.style.top = (e.clientY - rect.top - 30) + 'px';
+}
+
+function hideHover() {
+  document.getElementById('hover-label').classList.remove('show');
+}
+
+// ============================================================
+// DETAIL VIEW
+// ============================================================
+function showDetail() {
+  if (!currentOrgan) return;
+  const o = organData[currentOrgan];
+
+  document.getElementById('detail-icon').textContent = o.icon;
+  document.getElementById('detail-icon').style.background = o.bg;
+  document.getElementById('detail-title').textContent = o.name;
+  document.getElementById('detail-eng').textContent = o.eng;
+
+  const body = document.getElementById('detail-body');
+  body.innerHTML = `
+    <div class="fact-grid">
+      ${o.facts.map(f => `
+        <div class="fact-item">
+          <div class="fact-value">${f.value}</div>
+          <div class="fact-label">${f.label}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">📋 الوظيفة الرئيسية</div>
+      <div class="detail-card-text">${o.function}</div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">⚙️ كيف يعمل</div>
+      <div class="detail-card-text">${o.how}</div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">🔗 أعضاء مرتبطة</div>
+      <div class="related-organs">
+        ${o.related.map(r => {
+          const rel = organData[r];
+          if (!rel) return '';
+          return `<div class="related-pill" onclick="selectRelated('${r}')" style="color:${rel.color};border-color:${rel.color}40;background:${rel.bg}">
+            ${rel.icon} ${rel.name}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('detail-view').classList.add('visible');
+}
+
+function closeDetail() {
+  document.getElementById('detail-view').classList.remove('visible');
+}
+
+function selectRelated(id) {
+  closeDetail();
+  // Switch system if needed
+  const o = organData[id];
+  if (o.system !== currentSystem) {
+    switchSystem(o.system);
+    setTimeout(() => selectOrgan(id), 100);
+  } else {
+    selectOrgan(id);
+  }
+}
+
+// ============================================================
+// SYSTEM SWITCH
+// ============================================================
+function switchSystem(system) {
+  currentSystem = system;
+  resetView();
+
+  // Toggle SVG groups
+  document.getElementById('nervous-system').style.display =
+    (system === 'nervous' || system === 'overview') ? 'block' : 'none';
+  document.getElementById('endocrine-system').style.display =
+    (system === 'endocrine' || system === 'overview') ? 'block' : 'none';
+
+  // Update nav tabs
+  document.querySelectorAll('.nav-tab').forEach((t, i) => {
+    t.classList.toggle('active',
+      (i === 0 && system === 'nervous') ||
+      (i === 1 && system === 'endocrine') ||
+      (i === 2 && system === 'overview')
+    );
+  });
+
+  // Update sys btns
+  document.getElementById('sys-btn-nervous').classList.toggle('active', system === 'nervous');
+  document.getElementById('sys-btn-endocrine').classList.toggle('active', system === 'endocrine');
+
+  // Update panel
+  const cfg = systemConfig[system] || systemConfig.nervous;
+  document.getElementById('panel-title').textContent = cfg.title;
+  document.getElementById('panel-subtitle').textContent = cfg.subtitle;
+
+  renderOrgansList(system);
+}
+
+// ============================================================
+// ANIMATIONS TOGGLE
+// ============================================================
+function toggleAnimations() {
+  animationsOn = !animationsOn;
+  const paths = document.querySelectorAll('.neural-path');
+  const rings = document.querySelectorAll('.organ-glow-ring');
+  const btn = document.getElementById('btn-animate');
+
+  paths.forEach(p => {
+    p.style.animationPlayState = animationsOn ? 'running' : 'paused';
+  });
+  rings.forEach(r => {
+    r.style.animationPlayState = animationsOn ? 'running' : 'paused';
+  });
+
+  btn.classList.toggle('active', animationsOn);
+  btn.textContent = animationsOn ? '⚡ الإشارات' : '⏸ متوقفة';
+}
+
+// ============================================================
+// MOBILE: SWIPE DOWN TO CLOSE POPUP
+// ============================================================
+(function() {
+  const popup = document.getElementById('info-popup');
+  let startY = 0, isDragging = false;
+
+  popup.addEventListener('touchstart', e => {
+    startY = e.touches[0].clientY;
+    isDragging = true;
+  }, { passive: true });
+
+  popup.addEventListener('touchmove', e => {
+    if (!isDragging) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 0) {
+      popup.style.transform = `translateY(${dy}px)`;
+    }
+  }, { passive: true });
+
+  popup.addEventListener('touchend', e => {
+    isDragging = false;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (dy > 80) {
+      closePopup();
+      resetView();
+    } else {
+      popup.style.transform = '';
+    }
+  });
+})();
+
+// ============================================================
+// MOBILE: FIX HOVER LABEL (disable on touch devices)
+// ============================================================
+if ('ontouchstart' in window) {
+  window.showHover = function() {};
+  window.hideHover = function() {};
+}
+
+// ============================================================
+// PREVENT DOUBLE-TAP ZOOM ON SVG
+// ============================================================
+document.getElementById('main-svg').addEventListener('touchend', e => {
+  e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>
